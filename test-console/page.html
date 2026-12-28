@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPC Control Map — MIDI Test Console</title>
+<style>
+  :root{
+    --bg:#131416; --panel:#1d1e21; --panel2:#25262a; --tile:#2a2b2f;
+    --ink:#ecebe7; --muted:#a3a5ab; --line:#34363b; --tileline:#3e4046;
+    --accent:#d63a30; --accent-ink:#ff7a72; --good:#5cc58a; --warn:#e0a100;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Titillium Web",sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 24px 48px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .dot{width:18px;height:18px;border-radius:50%;background:var(--accent);flex:none}
+  h1{font-size:30px;line-height:1.15;margin:0;letter-spacing:.01em}
+  .sub{color:var(--muted);margin:0 0 22px 32px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:20px}
+  .card h2{font-size:13px;letter-spacing:.09em;color:var(--muted);font-weight:600;margin:0 0 14px;text-transform:uppercase}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:8px 14px;align-items:baseline}
+  .kv .k{color:var(--muted);font-size:14px}
+  .kv .v{font-size:19px;font-weight:600}
+  .script{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:16px;
+    font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cfd3da;overflow-wrap:anywhere}
+  .script .lbl{color:var(--muted);font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:3px}
+  .hint{color:var(--muted);font-size:13px;margin-top:12px}
+  .badge{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+    padding:3px 11px;font-size:13px;color:var(--muted)}
+  .badge b{color:var(--ink);font-weight:600}
+  .bigrow{display:flex;align-items:center;gap:16px}
+  .bigval{font-size:44px;font-weight:700;min-width:86px;text-align:right;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 50%,#3e4046 50%)}
+  input[type=range]{--p:0%}
+  input[type=range]::-webkit-slider-runnable-track{
+    background:linear-gradient(90deg,var(--accent) 0 var(--p),var(--tile) var(--p) 100%)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:var(--ink);border:4px solid var(--accent);margin-top:-8px}
+  input[type=range]::-moz-range-track{height:10px;border-radius:6px;background:var(--tile)}
+  input[type=range]::-moz-range-progress{height:10px;border-radius:6px;background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:4px solid var(--accent)}
+  .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:-2px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button{font:600 15px/1 system-ui,sans-serif;color:var(--ink);background:var(--tile);border:1px solid var(--tileline);
+    border-radius:10px;padding:11px 16px;cursor:pointer}
+  button:hover{background:#33353a}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#c9342b}
+  button:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{color:var(--muted);font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600}
+  select,input[type=number]{background:var(--tile);color:var(--ink);border:1px solid var(--tileline);border-radius:9px;
+    padding:9px 10px;font:600 16px system-ui,sans-serif;min-width:78px}
+  input[type=number]{width:92px}
+  .log{font:13px/1.7 ui-monospace,Consolas,monospace;max-height:230px;overflow:auto;color:#cfd3da}
+  .log div{display:grid;grid-template-columns:68px 52px 1fr;gap:8px;border-bottom:1px solid #24262a;padding:3px 0}
+  .log .t{color:var(--muted)}
+  .log .lv{font-weight:700;font-size:11px;letter-spacing:.05em}
+  .log .lv.info{color:var(--muted)}
+  .log .lv.warn{color:var(--warn)}
+  .log .lv.error{color:var(--accent-ink)}
+  .log p{margin:0;overflow-wrap:anywhere}
+  .targets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  @media (max-width:600px){.targets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (max-width:600px){.qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .qcell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .qcell .qh{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}
+  .qcell .qh b{color:var(--ink);font-size:14px}
+  .qcell .qv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin:2px 0 2px}
+  .qcell input[type=range]{height:24px}
+  .qcell input[type=range]::-webkit-slider-runnable-track{height:8px}
+  .qcell input[type=range]::-webkit-slider-thumb{width:20px;height:20px;border-width:4px;margin-top:-6px}
+  .qcell input[type=range]::-moz-range-thumb{width:16px;height:16px}
+  .tgt{font-size:13px;padding:9px 6px;text-align:center;line-height:1.3;border-radius:9px}
+  .tgt small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+  .tgt.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tgt.active small{color:#ffd9d5}
+  .tgt.busy{opacity:.5;pointer-events:none}
+  .chk{display:block;position:relative;padding-left:26px;color:var(--muted);font-size:14px;cursor:pointer;flex:1 1 260px}
+  .chk input{position:absolute;left:0;top:2px;width:17px;height:17px;accent-color:var(--accent)}
+  .err{color:var(--accent-ink)}
+  .banner{display:none;background:rgba(224,161,0,.13);border:1px solid var(--warn);color:#f0c450;border-radius:10px;
+    padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.5}
+  .banner.show{display:block}
+  .banner b{color:var(--ink)}
+  .ok{color:var(--good)}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+  .pill.off i{background:var(--accent)}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="dot"></span><h1>MIDI Test Console</h1></header>
+  <p class="sub">Virtual MIDI source <b>Control Map Test</b> → MPC MIDI input <b>Control Map Test Out</b>. Send CCs from here to test LEARN, the live panel and the generated controller script (crossfader / Q-Link).</p>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Control Map configuration <span class="pill" id="pill" style="float:right;text-transform:none;letter-spacing:0"><i></i><span id="pillTxt">connecting…</span></span></h2>
+        <div class="kv">
+          <div class="k">Port</div><div class="v" id="cfgPort">—</div>
+          <div class="k">Channel</div><div class="v" id="cfgCh">—</div>
+          <div class="k">Crossfader CC</div><div class="v" id="cfgCc">—</div>
+          <div class="k">Q-Links CC</div><div class="v" id="cfgQlinks">—</div>
+        </div>
+        <div class="script">
+          <span class="lbl">mvccontrolmap.ini</span><span id="scriptIni">—</span>
+        </div>
+        <div class="script">
+          <span class="lbl">mvccontrolmap.lua handler</span><span id="scriptLua">—</span>
+        </div>
+        <div class="hint" id="cfgHint">Read from the Control Map app's <code>state.conf</code> and generated script on the MPC.</div>
+      </div>
+
+      <div class="card">
+        <h2>Q-Links 1–16 <span style="float:right;text-transform:none;letter-spacing:0" class="badge">CC <b id="qlinkRange">22–37</b></span></h2>
+        <div class="banner" id="pendingBanner"></div>
+        <div class="qgrid" id="qgrid"></div>
+        <div class="row" style="margin-top:14px">
+          <button id="reloadBtn" class="primary">Reload MPC scripts now</button>
+          <span class="hint" id="pendingTxt" style="margin:0"></span>
+        </div>
+        <div class="hint" id="targetHint">Every control has its own CC at once — <b>no target switching or restart between controls</b>: Crossfader = the configured CC, Q-Link 1–16 = CC <span id="hintRange">22–37</span> on the same channel. On the MPC press <b>QLINK-MODE-PROJECT</b> in Q-Link Edit so the project Q-Links are assigned (Project 1: Q-Link 1 = Out 1/2 Volume, Q-Link 8 = Out 7/8 Pan, …). Press <b>Reload MPC scripts now</b> only when the script itself changed (e.g. after APPLY in the app): the MPC restarts to Select Project — expected; tap <b>NEW PROJECT</b> there.</div>
+      </div>
+
+      <div class="card">
+        <h2>Crossfader <span style="float:right;text-transform:none;letter-spacing:0" class="badge">CC <b id="cfccBadge">—</b></span></h2>
+        <div class="bigrow">
+          <input id="mappedSlider" type="range" min="0" max="127" step="1" value="0">
+          <div class="bigval" id="mappedVal">0</div>
+        </div>
+        <div class="ends"><span>0 — Crossfader A</span><span>127 — Crossfader B</span></div>
+        <div class="btns">
+          <button id="sendA">0</button>
+          <button id="sendMid">64</button>
+          <button id="sendB">127</button>
+          <button id="sweep" class="primary">Sweep 0 → 127 → 0</button>
+        </div>
+        <div class="hint">Sends the configured channel + <b>Crossfader CC</b> (the CC number set in the Control Map app).</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Raw MIDI CC</h2>
+        <div class="row">
+          <div class="field"><label for="rawCh">Channel</label><select id="rawCh"></select></div>
+          <div class="field"><label for="rawCc">CC number</label><input id="rawCc" type="number" min="0" max="127" value="21"></div>
+          <div class="field"><label for="rawVal">Value</label><input id="rawVal" type="number" min="0" max="127" value="127"></div>
+          <div class="field"><label>&nbsp;</label><button id="rawSend" class="primary">Send CC</button></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <input id="rawSlider" type="range" min="0" max="127" step="1" value="127" style="flex:1">
+        </div>
+        <div class="hint">Send any channel / CC / value to see it in the Control Map app's live <b>MIDI INPUT</b> panel and to try LEARN with other controllers.</div>
+      </div>
+
+      <div class="card">
+        <h2>Sent messages</h2>
+        <div class="log" id="log"><div class="muted">Nothing sent yet.</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Debug log <span class="pill" id="reloadPill" style="float:right;text-transform:none;letter-spacing:0"><i></i><span id="reloadTxt">idle</span></span></h2>
+        <div class="log" id="dbgLog"><div class="muted">loading…</div></div>
+        <div class="hint">Live list from <code>GET /api/debug</code> (also appended to <code>/tmp/cm_vmidi.log</code> on the MPC): target switches, script writes, MPC reloads, rejected requests and other errors. <b>“Select Project” after a reload is expected</b> — the MPC restarts to reload the controller scripts; it is not an error.</div>
+      </div>
+
+      <div class="card">
+        <h2>How to test</h2>
+        <div class="hint" style="margin-top:0">
+          1. In the Control Map app choose port <b>Control Map Test Out</b> and press <b>LEARN</b>; move a slider here → channel and CC are captured and the live panel shows it. Set the <b>CC number</b> = Crossfader CC (default 21) and press <b>APPLY</b>.<br>
+          2. Press <b>Reload MPC scripts now</b> (the MPC restarts to its Select Project screen — expected, not an error; tap <b>NEW PROJECT</b> there).<br>
+          3. On the MPC open Q-Link Edit and press the <b>QLINK-MODE-PROJECT</b> hardware button (Project 1 assigns Q-Link 1–16: Q-Link 1 = Out 1/2 Volume, Q-Link 8 = Out 7/8 Pan, …).<br>
+          4. Drag the <b>Crossfader</b> slider or any <b>Q-Link 1–16</b> slider here — all controls are driven at once by their own CCs (Crossfader = configured CC; Q-Links = 22–37, or 38–53 if the Crossfader CC is 22–37). No reload needed when moving between controls.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var state = null;
+  var cfg = { port:'', channel:0, cc:-1, target:-1 };
+  var sendQueue = [], sending = false, lastMappedSend = 0;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var rawCh = $('rawCh');
+  for (var i = 1; i <= 16; i++) {
+    var o = document.createElement('option'); o.value = i; o.textContent = i; rawCh.appendChild(o);
+  }
+  rawCh.value = '16';
+
+  function setRangeFill(el){
+    var v = Number(el.value), min = Number(el.min || 0), max = Number(el.max || 127);
+    el.style.setProperty('--p', (100 * (v - min) / (max - min)) + '%');
+  }
+
+  /* ---- Q-Links 1-16: every control has its own CC (no target switch / reload needed) ---- */
+  var busy = false;
+  var qcells = [];
+  (function(){
+    var grid = $('qgrid');
+    for (var i = 0; i < 16; i++) {
+      (function(idx){
+        var cell = document.createElement('div');
+        cell.className = 'qcell';
+        cell.innerHTML = '<div class="qh"><b>Q-Link ' + (idx + 1) + '</b><span class="qcc">CC —</span></div>' +
+          '<div class="qv">0</div>' +
+          '<input type="range" min="0" max="127" step="1" value="0">';
+        var slider = cell.querySelector('input');
+        var valEl = cell.querySelector('.qv');
+        var lastSend = 0;
+        function qBase(){ return (state && state.qlinkBase >= 0) ? state.qlinkBase : 22; }
+        function qSend(){
+          if (!state || !(state.app.channel >= 1 && state.app.channel <= 16)) return;
+          sendCC(state.app.channel, qBase() + idx, Number(slider.value));
+        }
+        slider.addEventListener('input', function(){
+          valEl.textContent = slider.value;
+          setRangeFill(slider);
+          var now = Date.now();
+          if (now - lastSend > 60) { lastSend = now; qSend(); }
+        });
+        slider.addEventListener('change', qSend);
+        grid.appendChild(cell);
+        qcells.push({ slider: slider, val: valEl, ccEl: cell.querySelector('.qcc'), disabled: false });
+      })(i);
+    }
+  })();
+
+  function targetMsg(isErr, txt){
+    var el = $('targetHint');
+    el.textContent = txt;
+    el.style.color = isErr ? 'var(--accent-ink)' : 'var(--muted)';
+  }
+  function setBusy(b){
+    busy = b;
+    $('reloadBtn').disabled = b;
+    qcells.forEach(function(c){ c.slider.disabled = b; });
+  }
+  function doReload(){
+    if (busy) return;
+    setBusy(true);
+    logUI('warn', 'User confirmed Reload MPC scripts now: systemctl restart acvs — unsaved MPC project progress will NOT be saved; the MPC returns to its Select Project screen (expected)');
+    targetMsg(false, 'Reloading MPC scripts… (MPC restarts to Select Project — expected; unsaved MPC project progress is not kept)');
+    fetch('/api/reload', {method:'POST'}).then(function(r){ return r.json(); }).then(function(j){
+      if (!j.ok) { setBusy(false); targetMsg(true, 'Reload rejected: ' + (j.error || 'unknown error')); logUI('error', 'Reload rejected by vmidi: ' + (j.error || 'unknown')); return; }
+      var left = 15;
+      (function tick(){
+        if (left > 0) { targetMsg(false, 'MPC restarting… ' + left + ' s — on the MPC tap NEW PROJECT if it shows Select Project (expected).'); left--; setTimeout(tick, 1000); }
+        else { setBusy(false); targetMsg(false, 'Reload wait finished — the script should be loaded. On the MPC: NEW PROJECT (if needed), then for Q-Links Q-Link Edit → QLINK-MODE-PROJECT.'); refresh(); refreshDebug(); }
+      })();
+    }).catch(function(){ setBusy(false); targetMsg(true, 'Reload request failed (vmidi not reachable).'); logUI('error', 'Reload request failed: vmidi not reachable'); });
+  }
+  var reloadArmUntil = 0;
+  function onReloadClick(){
+    if (busy) return;
+    var now = Date.now();
+    if (now > reloadArmUntil) {
+      reloadArmUntil = now + 10000;
+      $('reloadBtn').textContent = 'Confirm reload — restart MPC now (unsaved progress will be lost!)';
+      logUI('warn', 'Reload button clicked — confirmation required: restarting the MPC discards unsaved project progress');
+      targetMsg(false, 'WARNING: reloading restarts the MPC app and unsaved project progress will NOT be saved — save your project on the MPC first! Click the button again within 10 s to confirm.');
+      setTimeout(function(){ if (Date.now() >= reloadArmUntil) { reloadArmUntil = 0; refresh(); } }, 10500);
+      return;
+    }
+    reloadArmUntil = 0;
+    doReload();
+  }
+  $('reloadBtn').addEventListener('click', onReloadClick);
+
+  function addLog(ch, cc, val, ok, err){
+    var box = $('log');
+    if (box.firstChild && box.firstChild.classList && box.firstChild.classList.contains('muted')) box.innerHTML = '';
+    var d = document.createElement('div');
+    var t = new Date().toLocaleTimeString();
+    d.innerHTML = '<span class="t">' + t + '</span>' +
+      (ok ? '<span class="lv info">sent</span><span>ch ' + ch + ' · CC ' + cc + ' · value ' + val + '</span>'
+          : '<span class="lv error">error</span><span class="err">ch ' + ch + ' · CC ' + cc + ' · ' + val + ' — ' + (err || 'failed') + '</span>');
+    box.insertBefore(d, box.firstChild);
+    while (box.children.length > 14) box.removeChild(box.lastChild);
+  }
+
+  /* UI-side log lines go to the device debug log too (POST /api/log) */
+  function logUI(level, msg){
+    fetch('/api/log', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({level: level, message: msg})}).catch(function(){});
+  }
+
+  var lastDbg = '';
+  function refreshDebug(){
+    fetch('/api/debug', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      var reloading = !!d.reloading;
+      var pill = $('reloadPill');
+      pill.classList.toggle('off', reloading);
+      $('reloadTxt').textContent = reloading ? 'MPC restarting…' : 'idle';
+      var txt = JSON.stringify(d.events || []);
+      if (txt === lastDbg) return;
+      lastDbg = txt;
+      var box = $('dbgLog');
+      box.innerHTML = '';
+      if (!d.events || !d.events.length) {
+        box.innerHTML = '<div class="muted">no events yet</div>';
+        return;
+      }
+      d.events.forEach(function(e){
+        var row = document.createElement('div');
+        var lv = (e.level || 'info');
+        row.innerHTML = '<span class="t">' + e.time + '</span><span class="lv ' + lv + '">' + lv.toUpperCase() + '</span><span>' + e.msg + '</span>';
+        box.appendChild(row);
+      });
+    }).catch(function(){ /* daemon down */ });
+  }
+
+  function setPill(ok, txt){
+    var p = $('pill'); p.classList.toggle('off', !ok);
+    $('pillTxt').textContent = txt;
+  }
+
+  function refresh(){
+    fetch('/api/state', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(s){
+      state = s;
+      setPill(true, 'source client ' + s.client + ':' + s.port);
+      var validCh = (s.app.channel >= 1 && s.app.channel <= 16);
+      var cfValid = validCh && s.app.cc >= 0 && s.app.cc <= 127;
+      var qb = (s.qlinkBase >= 0) ? s.qlinkBase : 22;
+      $('cfgPort').textContent = s.app.port || '—';
+      $('cfgCh').textContent = s.app.channel ? s.app.channel : '—';
+      $('cfgCc').textContent = cfValid ? String(s.app.cc) : '—';
+      $('cfgQlinks').textContent = 'Q-Link 1–16 on CC ' + qb + '–' + (qb + 15) + (validCh ? ' · ch ' + s.app.channel : '');
+      $('qlinkRange').textContent = qb + '–' + (qb + 15);
+      $('hintRange').textContent = qb + '–' + (qb + 15);
+      $('cfccBadge').textContent = cfValid ? String(s.app.cc) : '—';
+      qcells.forEach(function(c, i){
+        c.ccEl.textContent = 'CC ' + (qb + i);
+        c.slider.disabled = !validCh || busy;
+      });
+      $('scriptIni').textContent = s.script.input ? ('input=' + s.script.input) : '(no .ini written yet)';
+      $('scriptLua').textContent = s.script.handler ? s.script.handler : '(no handler in .lua yet)';
+      var m = $('mappedSlider'); m.disabled = !cfValid || busy;
+      $('sweep').disabled = !cfValid || busy;
+      ['sendA','sendMid','sendB'].forEach(function(id){ $(id).disabled = !cfValid || busy; });
+      if (cfValid && validCh) {
+        $('cfgHint').innerHTML = 'Crossfader on <b>ch ' + s.app.channel + ' · CC ' + s.app.cc + '</b>; Q-Link 1–16 on <b>CC ' + qb + '–' + (qb + 15) + '</b> (same channel).';
+      } else {
+        $('cfgHint').textContent = 'No valid mapping saved yet — pick a channel and CC in the Control Map app and press APPLY.';
+      }
+      var pend = !!s.needsReload;
+      var rbtn = $('reloadBtn');
+      rbtn.classList.toggle('primary', true);
+      if (Date.now() >= reloadArmUntil)
+        rbtn.textContent = pend ? 'Reload MPC scripts now — script changes pending' : 'Reload MPC scripts now';
+      $('pendingTxt').innerHTML = pend
+        ? '<span style="color:var(--warn)">The generated script changed since the last reload — the MPC is still running the previous script.</span>'
+        : '<span>No script changes pending.</span>';
+      var ban = $('pendingBanner');
+      if (pend) {
+        ban.innerHTML = '⚠ <b>NOT LOADED ON THE MPC YET</b> — the generated script changed since the last reload (the MPC is still running the previous script). Press <b>Reload MPC scripts now</b> to load it: the MPC restarts to Select Project (expected) and <b>unsaved project progress on the MPC will NOT be saved — save your project first!</b>';
+        ban.classList.add('show');
+      } else {
+        ban.classList.remove('show');
+      }
+    }).catch(function(e){ setPill(false, 'not reachable'); });
+  }
+
+  function sendCC(ch, cc, val){
+    return fetch('/api/cc', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({channel: ch, cc: cc, value: val})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok && j.ok, j:j}; }); })
+      .then(function(res){
+        addLog(ch, cc, val, res.ok, res.j && res.j.error);
+        return res.ok;
+      })
+      .catch(function(e){ addLog(ch, cc, val, false, 'network error'); return false; });
+  }
+
+  function mappedSend(val){
+    if (!state) return;
+    if (!(state.app.channel >= 1 && state.app.channel <= 16 && state.app.cc >= 0 && state.app.cc <= 127)) return;
+    sendCC(state.app.channel, state.app.cc, val);
+  }
+
+  function mappedChanged(){
+    var el = $('mappedSlider');
+    setRangeFill(el);
+    $('mappedVal').textContent = el.value;
+    var now = Date.now();
+    if (now - lastMappedSend > 60) { lastMappedSend = now; mappedSend(Number(el.value)); }
+  }
+  $('mappedSlider').addEventListener('input', mappedChanged);
+  $('mappedSlider').addEventListener('change', function(){ mappedSend(Number($('mappedSlider').value)); });
+  function preset(v){ var el = $('mappedSlider'); el.value = v; el.dispatchEvent(new Event('input')); }
+  $('sendA').addEventListener('click', function(){ preset(0); });
+  $('sendMid').addEventListener('click', function(){ preset(64); });
+  $('sendB').addEventListener('click', function(){ preset(127); });
+  var sweeping = null;
+  $('sweep').addEventListener('click', function(){
+    if (sweeping) { clearInterval(sweeping); sweeping = null; $('sweep').textContent = 'Sweep 0 → 127 → 0'; return; }
+    var vals = [];
+    for (var v = 0; v < 127; v += 16) vals.push(v);
+    vals.push(127);
+    for (var w = 127; w > 0; w -= 16) vals.push(w);
+    vals.push(0);
+    var idx = 0;
+    $('sweep').textContent = 'Stop sweep';
+    sweeping = setInterval(function(){
+      var v = vals[idx++];
+      var el = $('mappedSlider'); el.value = v; el.dispatchEvent(new Event('input'));
+      mappedSend(v);
+      if (idx >= vals.length) { clearInterval(sweeping); sweeping = null; $('sweep').textContent = 'Sweep 0 → 127 → 0'; }
+    }, 90);
+  });
+
+  var rawSlider = $('rawSlider'), rawVal = $('rawVal');
+  rawSlider.addEventListener('input', function(){ rawVal.value = rawSlider.value; setRangeFill(rawSlider); });
+  rawVal.addEventListener('input', function(){ rawSlider.value = rawVal.value; setRangeFill(rawSlider); });
+  $('rawSend').addEventListener('click', function(){
+    var ch = Number(rawCh.value), cc = Number($('rawCc').value), val = Number(rawVal.value);
+    if (!(ch >= 1 && ch <= 16) || !(cc >= 0 && cc <= 127) || !(val >= 0 && val <= 127)) {
+      addLog(ch, cc, val, false, 'out of range'); return;
+    }
+    sendCC(ch, cc, val);
+  });
+
+  setRangeFill(rawSlider);
+  setRangeFill($('mappedSlider'));
+  refresh();
+  refreshDebug();
+  setInterval(refresh, 1500);
+  setInterval(refreshDebug, 1000);
+})();
+</script>
+</body>
+</html>
