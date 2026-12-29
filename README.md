@@ -31,6 +31,21 @@ The launcher app (`app/`) is self-contained: it reads/writes the state and scrip
 addin, no HTTP), and listens to MIDI input with an ALSA sequencer client (libasound, dlopen) for its
 LEARN button and live CC monitor. An earlier web-addin prototype is not part of this repository.
 
+## Screenshots
+
+MPC One+ / MPC OS 3.11.0.12 ? the launcher app with the default Q-Link base CC (22; Q-Links 1-16 = CC 22-37):
+
+![MPC Control Map launcher app](docs/screenshots/control-map-app.png)
+
+The Q-Link base CC is configurable, for example base 24 (Q-Links 1-16 = CC 24-39):
+
+![MPC Control Map with Q-Link base CC 24](docs/screenshots/control-map-qlink-base.png)
+
+The localhost MIDI Test Console (`test-console/`, not shipped in the app) sends CCs to test LEARN
+and the live input panel:
+
+![MPC Control Map MIDI Test Console](docs/screenshots/control-map-web-console.png)
+
 ## Layout
 
 ```

@@ -83,6 +83,17 @@ class ControlMapPackageTests(unittest.TestCase):
         self.assertIn("Control Map", html)
         self.assertIn("<script", html)
 
+    def test_readme_screenshots(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("## Screenshots", readme)
+        for rel in ("docs/screenshots/control-map-app.png",
+                    "docs/screenshots/control-map-qlink-base.png",
+                    "docs/screenshots/control-map-web-console.png"):
+            p = ROOT / rel
+            self.assertTrue(p.is_file(), rel)
+            self.assertGreater(p.stat().st_size, 0, rel)
+            self.assertIn("(" + rel + ")", readme)
+
 
 if __name__ == "__main__":
     unittest.main()
