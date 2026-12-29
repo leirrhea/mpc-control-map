@@ -2,13 +2,15 @@
 
 [![Latest release](https://img.shields.io/github/v/release/leirrhea/mpc-control-map?label=release&color=FF7A1A&style=for-the-badge&sort=semver)](https://github.com/leirrhea/mpc-control-map/releases/latest)
 [![Platforms](https://img.shields.io/badge/MPC%20OS%203.11%2B%20%C2%B7%20Launcher%20app%20%C2%B7%20armv7%20%2B%20aarch64-2C2C32?style=for-the-badge)](#launcher-app-app)
+[![CI](https://img.shields.io/github/actions/workflow/status/leirrhea/mpc-control-map/ci.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/leirrhea/mpc-control-map/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2C2C32?style=for-the-badge)](LICENSE)
 
 [**⬇&nbsp;Download**](https://github.com/leirrhea/mpc-control-map/releases/latest) &nbsp;·&nbsp;
 [**📖&nbsp;Launcher app**](#launcher-app-app) &nbsp;·&nbsp;
 [**🏗&nbsp;Build**](#build) &nbsp;·&nbsp;
 [**🧪&nbsp;Test console**](#test-console-virtual-midi--localhost-page) &nbsp;·&nbsp;
-[**📦&nbsp;Install**](#install-launcher-app)
+[**📦&nbsp;Install**](#install-launcher-app) &nbsp;·&nbsp;
+[**☕&nbsp;Support**](https://buymeacoffee.com/leirrhea)
 
 [Download the latest release](https://github.com/leirrhea/mpc-control-map/releases) — `control-map-0.2.1.zip`
 (376209 bytes, sha256 `0e9d403f1f7b76c4bbc0b2b9bb305ed9b11f33fb63e14248e2cd7f62100faa63`). Needs MPC OS 3.11, the
